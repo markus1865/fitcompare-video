@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+
+# Rendered videos and preview frames
+strava_*.mp4
+strava_*.webm
+strava_*.mov
+strava_*_preview.png
+h2h_*.mp4
+h2h_*.webm
+h2h_*.mov
+h2h_*_preview.png

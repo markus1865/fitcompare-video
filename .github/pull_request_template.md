@@ -1,0 +1,20 @@
+# Pull request
+
+## Summary
+
+Describe the change in one or two sentences.
+
+## Changes
+
+1. Add the first change here.
+
+## Testing
+
+1. Run `python -m unittest discover -s tests -v`.
+2. Run the demo bundle with `--offline`. Add the command and the result.
+3. Run `examples/files/ride_a.gpx` against `ride_b.gpx` with `--dump`.
+4. Add the checks for a layout change here.
+
+## Related issue
+
+Add the issue number, or write "None".

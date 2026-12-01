@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Automatic tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Check out gpx_overlay
+        uses: actions/checkout@v7
+        with:
+          repository: markus1865/gpx-overlay
+          path: .gpx-overlay
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --disable-pip-version-check \
+            pillow numpy gpxpy opencv-python-headless fitparse
+
+      - name: Add gpx_overlay to the module path
+        run: echo "PYTHONPATH=$GITHUB_WORKSPACE/.gpx-overlay" >> "$GITHUB_ENV"
+
+      - name: Check the script
+        run: python fitcompare_video.py --version
+
+      - name: Run automatic tests
+        run: python -m unittest discover -s tests -v
+
+  smoke:
+    name: Smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Check out gpx_overlay
+        uses: actions/checkout@v7
+        with:
+          repository: markus1865/gpx-overlay
+          path: .gpx-overlay
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --disable-pip-version-check \
+            pillow numpy gpxpy opencv-python-headless fitparse
+
+      - name: Add gpx_overlay to the module path
+        run: echo "PYTHONPATH=$GITHUB_WORKSPACE/.gpx-overlay" >> "$GITHUB_ENV"
+
+      - name: Check FFmpeg encoders
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -hide_banner -encoders | grep -q libx264
+
+      - name: Write a preview frame
+        run: |
+          python fitcompare_video.py examples/files/ride_a.gpx \
+            examples/files/ride_b.gpx \
+            --preview 300 --preview-out "$RUNNER_TEMP/files-preview.png" \
+            --width 640 --height 360
+          test -s "$RUNNER_TEMP/files-preview.png"
+
+      - name: Compare two activity files
+        run: |
+          python fitcompare_video.py examples/files/ride_a.gpx \
+            examples/files/ride_b.gpx --dump \
+            > "$RUNNER_TEMP/files.json"
+          python - "$RUNNER_TEMP/files.json" <<'PY'
+          import json
+          import sys
+
+          text = open(sys.argv[1]).read()
+          payload = json.loads(text[text.index('{\n  "mode"'):])
+          assert payload["mode"] == "files"
+          assert 3000 < payload["length_m"] < 4000
+          assert 3000 < payload["overlap"]["length_m"] < 4000
+          print(payload["overlap"])
+          PY
+          python fitcompare_video.py examples/files/ride_a.gpx \
+            examples/files/ride_b.gpx \
+            --background black --codec h264 \
+            --width 320 --height 180 --fps 5 --clip-length 2 \
+            --output "$RUNNER_TEMP/files.mp4"
+          test -s "$RUNNER_TEMP/files.mp4"
+
+      - name: Compare a FIT file with itself
+        run: |
+          python fitcompare_video.py examples/files/demo.fit \
+            examples/files/demo.fit --dump > "$RUNNER_TEMP/fit.json"
+          python - "$RUNNER_TEMP/fit.json" <<'PY'
+          import json
+          import sys
+
+          text = open(sys.argv[1]).read()
+          payload = json.loads(text[text.index('{\n  "mode"'):])
+          assert payload["mode"] == "files"
+          assert payload["length_m"] > 4000
+          print(payload["length_m"])
+          PY
+
+      - name: Check the output files
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          preview = Path(os.environ["RUNNER_TEMP"]) / "files-preview.png"
+          files = Path(os.environ["RUNNER_TEMP"]) / "files.mp4"
+          assert preview.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+          assert files.read_bytes()[4:8] == b"ftyp"
+          print(f"{preview}: {preview.stat().st_size} bytes")
+          print(f"{files}: {files.stat().st_size} bytes")
+          PY
