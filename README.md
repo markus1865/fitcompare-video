@@ -39,9 +39,10 @@ The example backgrounds are photos from Unsplash. See
 1. The live race clock in `M:SS.S` or `H:MM:SS.S`.
 2. The current pace or speed of each athlete, with an average value.
 3. The current heart rate of each athlete, with the average value as a fallback.
-4. A table with one row for each athlete and aligned columns for pace, average,
-   heart rate, and distance. The gap column shows the time behind the leader.
-   Green `0.0 s` means the leader. Red `+X.X s` means the athlete is behind.
+4. A table with one row for each athlete. The large column shows the pace or
+   speed. A subtitle below it shows the average and the heart rate. The gap
+   column shows the time behind the leader in the same large type. Green
+   `0.0 s` means the leader. Red `+X.X s` means the athlete is behind.
 5. A mini-map with one position dot for each athlete on one course line. The
    finish marker is shared.
 6. An elevation profile with one playhead for each athlete.
@@ -124,11 +125,12 @@ python fitcompare_video.py me.gpx anna.gpx bob.gpx cara.gpx \
 ```
 
 The card is a table. Each row has the athlete pill, the current pace or
-speed, the average, the heart rate, and the gap to the leader. The columns
-line up for two or four athletes. The gap is the time that the athlete needs
-to reach the current position of the leader. The leader shows `0.0 s` in
-green. An athlete behind the leader shows `+X.X s` in red. When the progress
-bar is hidden, the table adds a distance column.
+speed in large type, and a subtitle with the average and the heart rate. The
+gap to the leader follows in large type. The columns line up for two or four
+athletes. The gap is the time that the athlete needs to reach the current
+position of the leader. The leader shows `0.0 s` in green. An athlete behind
+the leader shows `+X.X s` in red. When the progress bar is hidden, the table
+adds a distance column.
 
 The progress bar has one lane for each athlete. Only the covered part is
 colored. The uncovered part is transparent, so the source video shows
