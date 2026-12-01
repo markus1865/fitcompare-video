@@ -102,7 +102,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 
 _HERE = Path(__file__).resolve().parent
 for _folder in (_HERE, Path.home() / "bin"):
@@ -942,10 +942,9 @@ class CardMetrics:
     column_gap: int
     pill_w: int
     value_w: int
-    avg_w: int
-    hr_w: int
     dist_w: int
     gap_w: int
+    gap_pull: int
 
 
 @dataclass
@@ -976,27 +975,31 @@ def measure_card(fonts, stat_mode: str, with_name: bool,
     else:
         sample = "000.0 km/h"
     value_w = probe.textlength(sample, font=f_value)
-    avg_w = probe.textlength(sample, font=f_label)
+    sub_w = probe.textlength(f"AVG {sample}  ·  HR 000", font=f_label)
     time_w = (probe.textlength("TIME", font=f_label) + 10
               + probe.textlength("0:00:00.0", font=f_gap))
     pill_labels = labels or ("ME", "COMP1")
     pill_w = max(probe.textlength(text, font=f_label)
                  for text in pill_labels) + 14
     pill_w = max(pill_w, probe.textlength("ATHLETE", font=f_label))
-    hr_w = probe.textlength("000", font=f_label)
     dist_w = probe.textlength("000.00 km", font=f_label) if with_dist else 0
-    gap_w = probe.textlength("+0000.0 s", font=f_label)
+    gap_w = probe.textlength("+0000.0 s", font=f_value)
 
     pad = max(10, int(round(f_label.size * 0.8)))
     column_gap = max(8, int(round(f_label.size * 0.8)))
-    columns = 5 + (1 if with_dist else 0)
-    content_w = (pill_w + value_w + avg_w + hr_w + dist_w + gap_w
+    columns = 3 + (1 if with_dist else 0)
+    content_w = (pill_w + value_w + dist_w + gap_w
                  + column_gap * (columns - 1))
     if time_w > content_w:
         value_w += time_w - content_w
         content_w = time_w
-    width = int(round(content_w)) + pad * 2
-    row_h = max(int(round(f_value.size * 1.3)), int(round(f_label.size * 2.6)))
+    sub_content_w = (pill_w + sub_w + dist_w + gap_w
+                     + column_gap * (columns - 1))
+    gap_pull = int(round(gap_w * 0.25))
+    width = int(round(max(content_w, sub_content_w))) - gap_pull + pad * 2
+    value_h = int(round(f_value.size * 1.1))
+    small_h = int(round(f_label.size * 1.45))
+    row_h = value_h + small_h
     time_h = int(round(f_gap.size * 1.25))
     time_gap = max(12, int(round(f_label.size * 1.75)))
     header_h = int(round(f_label.size * 1.5))
@@ -1007,8 +1010,8 @@ def measure_card(fonts, stat_mode: str, with_name: bool,
                        header_h=header_h, row_h=row_h, name_row=name_row,
                        width=width, height=height, column_gap=column_gap,
                        pill_w=int(round(pill_w)), value_w=int(round(value_w)),
-                       avg_w=int(round(avg_w)), hr_w=int(round(hr_w)),
-                       dist_w=int(round(dist_w)), gap_w=int(round(gap_w)))
+                       dist_w=int(round(dist_w)), gap_w=int(round(gap_w)),
+                       gap_pull=gap_pull)
 
 
 def build_layout(args, has_map: bool, has_profile: bool,
@@ -1416,9 +1419,7 @@ class FrameRenderer:
         stat_label = ("PACE" if self.options.stat_mode == "pace"
                       else "SPEED")
         headers = [("ATHLETE", "athlete", "la"),
-                   (stat_label, "value", "la"),
-                   ("AVG", "avg", "la"),
-                   ("HR", "hr", "la")]
+                   (stat_label, "value", "la")]
         if metrics.dist_w:
             headers.append(("DIST", "dist", "la"))
         headers.append(("GAP", "gap", "ra"))
@@ -1440,14 +1441,10 @@ class FrameRenderer:
         x += metrics.pill_w + metrics.column_gap
         columns["value"] = x
         x += metrics.value_w + metrics.column_gap
-        columns["avg"] = x
-        x += metrics.avg_w + metrics.column_gap
-        columns["hr"] = x
-        x += metrics.hr_w + metrics.column_gap
         if metrics.dist_w:
             columns["dist"] = x
             x += metrics.dist_w + metrics.column_gap
-        columns["gap"] = x + metrics.gap_w
+        columns["gap"] = x + metrics.gap_w - metrics.gap_pull
         return columns
 
     def _draw_athlete(self, draw, columns, y, track, frac, gap, color):
@@ -1464,26 +1461,28 @@ class FrameRenderer:
                    color, pill_text, f_label)
 
         value = self._main_value(track, frac)
-        value_y = y + (metrics.row_h - font.size) // 2 - int(font.size * 0.08)
+        value_h = int(round(font.size * 1.1))
+        value_y = y + (value_h - font.size) // 2 - int(font.size * 0.08)
         self._text(draw, (columns["value"], value_y), value, font, text)
-
-        small_y = y + (metrics.row_h - f_label.size) // 2
-        self._text(draw, (columns["avg"], small_y),
-                   self._avg_value(track, frac), f_label, self.muted_color)
 
         hr = track.hr_at(frac)
         hr_text = (str(hr) if hr else
                    (str(int(round(track.avg_hr))) if track.avg_hr else "--"))
-        self._text(draw, (columns["hr"], small_y), hr_text, f_label,
+        small_h = int(round(f_label.size * 1.45))
+        small_y = y + value_h + (small_h - f_label.size) // 2
+        subtitle = (f"AVG {self._avg_value(track, frac)}"
+                    f"  ·  HR {hr_text}")
+        self._text(draw, (columns["value"], small_y), subtitle, f_label,
                    self.muted_color)
 
         if metrics.dist_w:
             dist = fmt_metres(frac * self.race.length_m, self.options.units)
-            self._text(draw, (columns["dist"], small_y), dist, f_label,
+            dist_y = y + (metrics.row_h - f_label.size) // 2
+            self._text(draw, (columns["dist"], dist_y), dist, f_label,
                        self.muted_color)
 
         gap_text, gap_colour = self._gap_text(gap)
-        self._text(draw, (columns["gap"], small_y), gap_text, f_label,
+        self._text(draw, (columns["gap"], value_y), gap_text, font,
                    gap_colour, anchor="ra")
 
     def _gap_text(self, gap: float) -> tuple:
@@ -2063,12 +2062,8 @@ def dump_payload(race: HeadToHead, mode: str, overlap: dict | None = None):
     return payload
 
 
-def main(argv=None) -> int:
-    args = build_parser().parse_intermixed_args(argv)
-
-    if not args.target:
-        sys.exit("❌  Give two to four activity files (FIT, GPX, or TCX).")
-
+def validate_args(args):
+    """Stop with a message when a numeric option is out of range."""
     if args.speed <= 0:
         sys.exit("❌  --speed must be greater than 0.")
     if args.pre_roll < 0 or args.hold < 0:
@@ -2095,18 +2090,9 @@ def main(argv=None) -> int:
     if args.outline_width is not None and args.outline_width < 0:
         sys.exit("❌  --outline-width must be 0 or more.")
 
-    file_paths = [args.target, *args.files]
-    if not args.files:
-        sys.exit("❌  Give a second activity file to compare.")
-    if not is_activity_file(args.target):
-        sys.exit("❌  Give two to four FIT, GPX, or TCX files.")
-    if len(file_paths) > MAX_ACTIVITY_FILES:
-        sys.exit(f"❌  Give two to {MAX_ACTIVITY_FILES} activity files.")
-    for value in file_paths:
-        path = Path(value).expanduser()
-        if not path.is_file():
-            sys.exit(f"❌  File not found: {value}")
 
+def configure_style(args):
+    """Set the colours from the options and the background."""
     args.accent_color = (parse_colour(args.accent_color)
                          if args.accent_color else ME_COLOR)
     args.rival_color = (parse_colour(args.rival_color)
@@ -2123,19 +2109,31 @@ def main(argv=None) -> int:
     else:
         args.text_color = g.DEFAULT_TEXT
 
-    overlap = None
-    try:
-        race, overlap = build_file_race(args.target, args.files, args)
-    except ValueError as exc:
-        sys.exit(f"❌  Cannot compare the files: {exc}")
 
+def print_race(race: HeadToHead, overlap: dict | None = None):
+    """Print the race summary and the overlap report."""
     print_summary(race)
     if overlap is not None:
         print_overlap(overlap)
-    if args.dump:
-        print(json.dumps(dump_payload(race, "files", overlap), indent=2))
-        return 0
 
+
+def print_dump(race: HeadToHead, mode: str, overlap: dict | None = None):
+    """Print the JSON result for --dump."""
+    print(json.dumps(dump_payload(race, mode, overlap), indent=2))
+
+
+def file_output_bases(race: HeadToHead) -> tuple:
+    """Return the default video name and preview name for a file race."""
+    base = (f"h2h_{slugify(race.me.name)[:40]}_vs_"
+            f"{slugify(race.rival.name)[:40]}")
+    if len(race.competitors) > 1:
+        base += f"_and_{len(race.competitors) - 1}_more"
+    return base, f"{base}_preview"
+
+
+def render_race(race: HeadToHead, args, output_base: str,
+                preview_base: str) -> str:
+    """Render one preview frame or one video. Return the output kind."""
     args.stat_mode = choose_stat_mode(race, args.stat_mode)
 
     resolve_size(args)
@@ -2149,16 +2147,10 @@ def main(argv=None) -> int:
                           track_count=len(race.tracks))
     renderer = FrameRenderer(race, args, layout)
 
-    default_base = (f"h2h_{slugify(race.me.name)[:40]}_vs_"
-                    f"{slugify(race.rival.name)[:40]}")
-    if len(race.competitors) > 1:
-        default_base += f"_and_{len(race.competitors) - 1}_more"
-    preview_base = f"{default_base}_preview"
-
     if args.preview is not None:
         out = Path(args.preview_out or f"{preview_base}.png")
         write_preview(renderer, args.preview, out)
-        return 0
+        return "preview"
 
     duration = max(args.pre_roll + race.duration / max(args.speed, 1e-9),
                    0.1) + args.hold
@@ -2175,9 +2167,47 @@ def main(argv=None) -> int:
                   "use:\n"
                   "   --background black --codec h264\n")
 
-    output = resolve_output(args, codec, default_base)
+    output = resolve_output(args, codec, output_base)
     encode_video(renderer, output, codec, args.background, args.fps,
                  duration, args.speed, args.pre_roll, args.encode_speed)
+    return "video"
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_intermixed_args(argv)
+
+    if not args.target:
+        sys.exit("❌  Give two to four activity files (FIT, GPX, or TCX).")
+
+    validate_args(args)
+
+    file_paths = [args.target, *args.files]
+    if not args.files:
+        sys.exit("❌  Give a second activity file to compare.")
+    if not is_activity_file(args.target):
+        sys.exit("❌  Give two to four FIT, GPX, or TCX files.")
+    if len(file_paths) > MAX_ACTIVITY_FILES:
+        sys.exit(f"❌  Give two to {MAX_ACTIVITY_FILES} activity files.")
+    for value in file_paths:
+        path = Path(value).expanduser()
+        if not path.is_file():
+            sys.exit(f"❌  File not found: {value}")
+
+    configure_style(args)
+
+    overlap = None
+    try:
+        race, overlap = build_file_race(args.target, args.files, args)
+    except ValueError as exc:
+        sys.exit(f"❌  Cannot compare the files: {exc}")
+
+    print_race(race, overlap)
+    if args.dump:
+        print_dump(race, "files", overlap)
+        return 0
+
+    output_base, preview_base = file_output_bases(race)
+    render_race(race, args, output_base, preview_base)
     return 0
 
 

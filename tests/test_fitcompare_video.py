@@ -939,7 +939,7 @@ class MultiAthleteTests(unittest.TestCase):
         layout = h.build_layout(args, False, False, labels=labels,
                                 track_count=4)
         metrics = layout.metrics
-        for name in ("pill_w", "value_w", "avg_w", "hr_w", "gap_w"):
+        for name in ("pill_w", "value_w", "gap_w"):
             with self.subTest(name=name):
                 self.assertGreater(getattr(metrics, name), 0)
         self.assertGreater(metrics.header_h, 0)
@@ -1126,6 +1126,46 @@ class CommandLineTests(unittest.TestCase):
             h.resolve_output(args, "h264", "clip")
         self.assertIn("--codec h264", str(ctx.exception))
         self.assertIn(".mp4", str(ctx.exception))
+
+
+class PipelineTests(unittest.TestCase):
+    def test_validate_args_accepts_valid_values(self):
+        h.validate_args(make_args())
+
+    def test_validate_args_rejects_bad_speed(self):
+        with self.assertRaises(SystemExit) as ctx:
+            h.validate_args(make_args(speed=0))
+        self.assertIn("--speed", str(ctx.exception))
+
+    def test_configure_style_sets_default_colours(self):
+        args = make_args(accent_color=None, rival_color=None,
+                         comp2_color=None, comp3_color=None,
+                         text_color=None)
+        h.configure_style(args)
+        self.assertEqual(args.accent_color, h.ME_COLOR)
+        self.assertEqual(args.rival_color, h.RIVAL_COLOR)
+        self.assertEqual(args.comp2_color, h.COMP2_COLOR)
+        self.assertEqual(args.comp3_color, h.COMP3_COLOR)
+        self.assertEqual(args.text_color, h.g.DEFAULT_TEXT)
+
+    def test_configure_style_uses_black_text_on_white(self):
+        args = make_args(accent_color=None, rival_color=None,
+                         comp2_color=None, comp3_color=None,
+                         text_color=None, background="white")
+        h.configure_style(args)
+        self.assertEqual(args.text_color, (0, 0, 0, 255))
+
+    def test_file_output_bases_for_two_tracks(self):
+        race, _ = make_race()
+        base, preview = h.file_output_bases(race)
+        self.assertEqual(base, "h2h_effort_me_vs_effort_comp1")
+        self.assertEqual(preview, "h2h_effort_me_vs_effort_comp1_preview")
+
+    def test_file_output_bases_for_four_tracks(self):
+        race = make_multi_race((100.0, 110.0, 120.0, 130.0))
+        base, preview = h.file_output_bases(race)
+        self.assertEqual(base, "h2h_effort_me_vs_effort_comp1_and_2_more")
+        self.assertEqual(preview, f"{base}_preview")
 
 
 class MainTests(unittest.TestCase):
