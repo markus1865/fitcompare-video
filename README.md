@@ -13,8 +13,7 @@ The script uses [gpx_overlay](https://github.com/markus1865/gpx-overlay) as a
 library for fonts, colours, number formats, the map geometry, the elevation
 profile, and the FIT, GPX, and TCX parsing.
 
-This tool does not use Strava and does not use the network. The Strava variant
-is `strava-compare-video`, which is kept locally.
+This tool does not use the network.
 
 ## Example
 

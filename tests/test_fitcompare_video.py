@@ -641,7 +641,7 @@ class ActivityFileTests(unittest.TestCase):
                 self.assertTrue(h.is_activity_file(name))
         self.assertFalse(h.is_activity_file("TOKEN"))
         self.assertFalse(h.is_activity_file(
-            "https://www.strava.com/segments/1/compare/TOKEN"))
+            "https://example.com/segments/1/compare/TOKEN"))
 
     def test_gpx_route(self):
         route = h.load_activity(str(RIDE_A))

@@ -11,8 +11,7 @@ The script finds the longest common part of the routes and renders only that
 part. The routes must go in the same direction. The first file is "me". The
 other files are the competitors.
 
-The input is FIT, GPX, or TCX. The script does not use Strava and does not use
-the network.
+The input is FIT, GPX, or TCX. The script does not use the network.
 
 The default output is a transparent VP9 WebM file with alpha. For an MP4,
 choose an opaque background: "--background black --codec h264".
