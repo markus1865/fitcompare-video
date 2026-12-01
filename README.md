@@ -272,6 +272,23 @@ course. The tests use them for the end-to-end FIT check.
 
 H.264 cannot store alpha. The script stops with an error if you combine the two.
 
+## Library use
+
+The module also exposes the shared CLI pipeline. A wrapper can build a
+`HeadToHead` race from another data source and use the same checks, style,
+layout, and encoder:
+
+1. `validate_args(args)` checks the numeric options.
+2. `configure_style(args)` sets the colours.
+3. `print_race(race, overlap)` prints the summary.
+4. `print_dump(race, mode, overlap)` prints the JSON result.
+5. `file_output_bases(race)` returns the default file names.
+6. `render_race(race, args, output_base, preview_base)` writes the preview or
+   the video. It returns `preview` or `video`.
+
+The `strava-compare-video` wrapper uses these functions. Change the shared path
+here, not in a wrapper.
+
 ## Tests
 
 The tests use the synthetic GPX files and two real FIT files. They need no

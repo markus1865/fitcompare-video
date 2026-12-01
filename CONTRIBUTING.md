@@ -95,3 +95,6 @@ two dated FIT files are real recordings. Do not change them.
 2. Keep the code style of `fitcompare_video.py`.
 3. Do not add a dependency unless the change needs it.
 4. Update `README.md` when you change an option or the output.
+5. Keep the shared CLI path in the core. The functions `validate_args`,
+   `configure_style`, `print_race`, `print_dump`, `file_output_bases`, and
+   `render_race` are public for wrappers. Do not copy them into a wrapper.
