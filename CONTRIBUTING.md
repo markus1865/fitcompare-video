@@ -87,7 +87,22 @@ two dated FIT files are real recordings. Do not change them.
 2. Make your change.
 3. Run the automatic tests and the preview command.
 4. Fill in the pull request template. Say which tests you ran and the result.
-5. Wait for the `Automatic tests` check. It must pass before merge.
+5. Wait for the `test` check. It must pass before merge.
+
+The repository owner can push directly to `main`. Other contributors use a pull
+request.
+
+## Review
+
+1. A pull request needs one approval.
+2. The `test` check must pass. It covers the automatic tests and the smoke test.
+3. Resolve each review thread.
+4. The repository owner can bypass these rules.
+
+## Security
+
+Do not open a public issue for a security problem. Read
+[SECURITY.md](SECURITY.md).
 
 ## Style
 

@@ -145,3 +145,14 @@ jobs:
           print(f"{preview}: {preview.stat().st_size} bytes")
           print(f"{files}: {files.stat().st_size} bytes")
           PY
+
+  test:
+    name: test
+    needs: [tests, smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the result
+        run: |
+          test "${{ needs.tests.result }}" = "success"
+          test "${{ needs.smoke.result }}" = "success"

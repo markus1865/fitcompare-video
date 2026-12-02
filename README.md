@@ -1,5 +1,7 @@
 # Fitcompare Video
 
+[![CI](https://github.com/markus1865/fitcompare-video/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markus1865/fitcompare-video/actions/workflows/ci.yml)
+
 Make a video overlay from two to four activity files on the same course. The
 overlay shows the live time, the pace or speed of each athlete, the gap, a
 mini-map, an elevation profile, and a progress bar with one lane for each
@@ -301,7 +303,9 @@ dump.
 python -m unittest discover -s tests -v
 ```
 
-The automatic tests in GitHub Actions run on Python 3.10 to 3.13.
+The automatic tests in GitHub Actions run on Python 3.10 to 3.13. The `test`
+check runs the automatic tests and the smoke test on every push and pull
+request.
 
 ## Image credits
 
@@ -319,7 +323,10 @@ License: https://unsplash.com/license
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+2. Open a pull request against `main`. The `test` check must pass.
+3. The repository owner can push directly to `main`.
+4. Report a security problem in private. Read [SECURITY.md](SECURITY.md).
 
 ## Licence
 
